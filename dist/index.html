@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101512">
+  <meta name="description" content="Run Ultimate Frisbee drills, map your throws and track your progress.">
+  <title>DiscTrack — Ultimate Frisbee Training</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#practice" aria-label="DiscTrack home"><span class="brand-icon" aria-hidden="true">◎</span> DiscTrack<span class="brand-dot">.</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#practice" aria-current="page">Training field</a>
+      <a href="#history">Session history</a>
+    </nav>
+    <button type="button" class="button secondary demo-button" id="demo">Try a demo</button>
+  </header>
+  <main id="practice" class="layout">
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">ULTIMATE FRISBEE TRAINING</p>
+      <h1 id="title">Own the field<span>.</span></h1>
+      <p>Pick a drill, throw your disc, and tap where it landed. See which throws you can count on under pressure.</p>
+    </section>
+    <div class="workspace">
+      <section class="panel training" aria-labelledby="field-title">
+        <div class="panel-header">
+          <div><h2 id="field-title">Training field</h2><p id="field-description"></p></div>
+          <button type="button" class="button secondary" id="undo" disabled>Undo</button>
+        </div>
+        <div id="field" class="field" aria-label="Interactive Ultimate Frisbee field">
+          <div class="pitch" aria-hidden="true">
+            <span class="end end-top"></span><span class="end end-bottom"></span><span class="midline"></span>
+            <span class="yard yard-north"></span><span class="yard yard-south"></span>
+          </div>
+          <span class="field-label north" aria-hidden="true">END ZONE</span>
+          <span class="field-label south" aria-hidden="true">THROW FROM HERE</span>
+          <div id="grid" class="grid"></div>
+          <div id="target" class="target" aria-hidden="true"><span></span></div>
+          <div id="markers" class="markers" aria-hidden="true"></div>
+        </div>
+        <div class="field-footer">
+          <p><span class="legend target-key"></span>Target <span class="legend hit-key"></span>Hit <span class="legend miss-key"></span>Miss</p>
+          <p id="throw-status" role="status" aria-atomic="true">Tap the field to log a throw.</p>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Drill controls and results">
+        <section class="panel drills" aria-labelledby="drill-title">
+          <h2 id="drill-title">Choose a drill</h2>
+          <div class="drill-list" id="drills"></div>
+        </section>
+        <section class="panel score" aria-labelledby="score-title">
+          <div class="score-heading"><h2 id="score-title">Live score</h2><span id="streak" class="streak"></span></div>
+          <label class="throw-label" for="throw-type">Throw type</label>
+          <select id="throw-type"><option>Forehand</option><option>Backhand</option><option>Hammer</option></select>
+          <div class="metrics">
+            <div><strong id="attempts">0</strong><span>THROWS</span></div>
+            <div><strong id="accuracy">—</strong><span>ACCURACY</span></div>
+            <div><strong id="points">0</strong><span>POINTS</span></div>
+          </div>
+          <progress id="progress" value="0" max="10" aria-label="Drill progress"></progress>
+          <button type="button" class="button primary" id="save" disabled>Save session</button>
+        </section>
+      </aside>
+    </div>
+    <section class="panel history" id="history" aria-labelledby="history-title">
+      <div class="panel-header"><div><h2 id="history-title">Session history</h2><p>Your saved drills on this device.</p></div></div>
+      <div id="sessions"></div>
+    </section>
+  </main>
+  <footer class="footer">DiscTrack <span>Ultimate Frisbee training log</span></footer>
+</body>
+</html>
