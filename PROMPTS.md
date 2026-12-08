@@ -7,3 +7,7 @@ These are the user's project decisions in order. Subsequent development requests
 3. “第一个吧 但是能不能变得更有趣一点 太简单了”
 
 The third message selects the first proposal, DiscTrack, and requests a more engaging version. It led to the initial interactive training field.
+
+4. “make it more like a video game about the website”
+
+The fourth message led to Universe Point, a playable browser arcade mode with a throwing mechanic, moving receivers, defenders, a stall timer, and local match records.

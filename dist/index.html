@@ -4,31 +4,96 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101512">
-  <meta name="description" content="Run Ultimate Frisbee drills, map your throws and track your progress.">
-  <title>DiscTrack — Ultimate Frisbee Training</title>
+  <meta name="description" content="Play a sudden-death Ultimate Frisbee arcade game or track your real throws.">
+  <title>DiscTrack — Ultimate Frisbee Arcade</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="arcade.css">
   <script src="app.js" defer></script>
+  <script src="arcade.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#practice" aria-label="DiscTrack home"><span class="brand-icon" aria-hidden="true">◎</span> DiscTrack<span class="brand-dot">.</span></a>
+  <header class="topbar arcade-header">
+    <a class="brand" href="#arcade" aria-label="DiscTrack home"><span class="brand-icon" aria-hidden="true">◎</span> DiscTrack<span class="brand-dot">.</span></a>
     <nav aria-label="Main navigation">
-      <a href="#practice" aria-current="page">Training field</a>
-      <a href="#history">Session history</a>
+      <a href="#arcade" aria-current="page">Arcade</a>
+      <a href="#practice">Training log</a>
     </nav>
-    <button type="button" class="button secondary demo-button" id="demo">Try a demo</button>
+    <button type="button" class="button secondary sound-button" id="sound" aria-pressed="false">Sound off</button>
   </header>
-  <main id="practice" class="layout">
+  <main>
+    <section class="arcade-shell" id="arcade" aria-labelledby="arcade-title">
+      <div class="arcade-title">
+        <p class="arcade-kicker">DISC TRACK ARCADE</p>
+        <h1 id="arcade-title">UNIVERSE POINT<span>.</span></h1>
+        <p>14–14. Three passes to the end zone. One turnover ends the match.</p>
+      </div>
+      <div class="arcade-layout">
+        <div class="arena">
+          <div class="scoreboard" aria-label="Match scoreboard">
+            <div class="team home-team"><span>YOUR TEAM</span><strong id="home-score">14</strong></div>
+            <div class="possession" aria-live="off"><span id="match-state">MATCH POINT</span><strong id="stall">—</strong></div>
+            <div class="team away-team"><strong id="away-score">14</strong><span>RIVALS</span></div>
+          </div>
+          <div class="arcade-field" id="arcade-field">
+            <canvas id="pitch-canvas" width="800" height="384" tabindex="0" aria-label="Ultimate Frisbee field. Use the up and down arrow keys to aim, then hold and release Space to throw."></canvas>
+            <div class="match-overlay" id="match-overlay">
+              <div class="match-card">
+                <p class="arcade-kicker" id="overlay-label">SUDDEN DEATH</p>
+                <h2 id="overlay-title">Win the final point.</h2>
+                <p id="overlay-detail">Lead your moving teammate and release in the lime zone on the power meter.</p>
+                <button type="button" class="button game-button" id="start-match">Play match</button>
+              </div>
+            </div>
+          </div>
+          <div class="throw-controls">
+            <div class="power-control">
+              <div class="power-caption"><span>THROW POWER</span><output id="power-value">0%</output></div>
+              <div class="power-track" id="power-track" aria-hidden="true"><span id="power-fill"></span><span id="power-window"></span><span id="power-needle"></span></div>
+            </div>
+            <div class="aim-buttons" aria-label="Aim controls">
+              <button type="button" class="button secondary aim-button" id="aim-up" aria-label="Aim up">↑</button>
+              <button type="button" class="button secondary aim-button" id="aim-down" aria-label="Aim down">↓</button>
+            </div>
+            <button type="button" class="button game-button" id="throw-disc" aria-label="Hold and release to throw the disc">Hold to throw</button>
+          </div>
+        </div>
+        <aside class="arcade-sidebar" aria-label="Match options and records">
+          <section class="arcade-card">
+            <div class="card-heading"><h2>Drive</h2><span id="drive-label">0 / 3 PASSES</span></div>
+            <div class="drive-progress" id="drive-progress" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p class="play-status" id="play-status" role="status" aria-atomic="true">Complete three catches before the stall count runs out.</p>
+          </section>
+          <section class="arcade-card">
+            <h2>Difficulty</h2>
+            <div class="difficulty" id="difficulty">
+              <button type="button" aria-pressed="true" data-level="rookie">Rookie</button>
+              <button type="button" aria-pressed="false" data-level="pro">Pro</button>
+            </div>
+            <p class="difficulty-note" id="difficulty-note"></p>
+          </section>
+          <section class="arcade-card records">
+            <h2>Your record</h2>
+            <dl>
+              <div><dt>Wins</dt><dd id="record-wins">0</dd></div>
+              <div><dt>Games</dt><dd id="record-games">0</dd></div>
+              <div><dt>Best time</dt><dd id="record-best">—</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </div>
+      <p class="game-instructions">Aim with <kbd>↑</kbd> <kbd>↓</kbd> or tap the field. Hold and release <kbd>Space</kbd> or <strong>Hold to throw</strong>. Aim ahead of the moving receiver.</p>
+    </section>
+    <div id="practice" class="layout" hidden>
     <section class="intro" aria-labelledby="title">
-      <p class="eyebrow">ULTIMATE FRISBEE TRAINING</p>
-      <h1 id="title">Own the field<span>.</span></h1>
+      <p class="eyebrow">ULTIMATE FRISBEE TRAINING LOG</p>
+      <h1 id="title">Training log<span>.</span></h1>
       <p>Pick a drill, throw your disc, and tap where it landed. See which throws you can count on under pressure.</p>
     </section>
     <div class="workspace">
       <section class="panel training" aria-labelledby="field-title">
         <div class="panel-header">
           <div><h2 id="field-title">Training field</h2><p id="field-description"></p></div>
-          <button type="button" class="button secondary" id="undo" disabled>Undo</button>
+          <div class="training-actions"><button type="button" class="button secondary demo-button" id="demo">Try a demo</button><button type="button" class="button secondary" id="undo" disabled>Undo</button></div>
         </div>
         <div id="field" class="field" aria-label="Interactive Ultimate Frisbee field">
           <div class="pitch" aria-hidden="true">
@@ -70,7 +135,7 @@
       <div class="panel-header"><div><h2 id="history-title">Session history</h2><p>Your saved drills on this device.</p></div></div>
       <div id="sessions"></div>
     </section>
+    </div>
   </main>
-  <footer class="footer">DiscTrack <span>Ultimate Frisbee training log</span></footer>
 </body>
 </html>

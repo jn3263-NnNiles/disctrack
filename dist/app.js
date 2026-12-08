@@ -255,17 +255,8 @@ byId('demo').addEventListener('click', () => {
   render('Demo loaded. Try landing the next throw in the target.');
   byId('field-title').scrollIntoView({ block: 'nearest' });
 });
-function updateNavigation() {
-  const current = location.hash === '#history' ? '#history' : '#practice';
-  for (const link of document.querySelectorAll('nav a')) {
-    if (link.hash === current) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
-}
 makeGrid();
 makeDrills();
 render();
 renderSessions();
-updateNavigation();
-addEventListener('hashchange', updateNavigation);
 new ResizeObserver(() => render()).observe(field);
