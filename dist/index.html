@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101512">
-  <meta name="description" content="Play a sudden-death Ultimate Frisbee arcade game or track your real throws.">
+  <meta name="description" content="Play three Ultimate Frisbee arcade modes or track your real throws.">
   <title>DiscTrack — Ultimate Frisbee Arcade</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="arcade.css">
   <script src="app.js" defer></script>
+  <script src="sound.js" defer></script>
   <script src="arcade.js" defer></script>
 </head>
 <body>
@@ -18,21 +19,26 @@
       <a href="#arcade" aria-current="page">Arcade</a>
       <a href="#practice">Training log</a>
     </nav>
-    <button type="button" class="button secondary sound-button" id="sound" aria-pressed="false">Sound off</button>
+    <button type="button" class="button secondary sound-button" id="sound" aria-pressed="true">Sound on</button>
   </header>
   <main>
     <section class="arcade-shell" id="arcade" aria-labelledby="arcade-title">
       <div class="arcade-title">
         <p class="arcade-kicker">DISC TRACK ARCADE</p>
-        <h1 id="arcade-title">UNIVERSE POINT<span>.</span></h1>
-        <p>14–14. Three passes to the end zone. One turnover ends the match.</p>
+        <h1 id="arcade-title"><span id="game-title">UNIVERSE POINT</span><span>.</span></h1>
+        <p id="game-description">14–14. Three passes to the end zone. One turnover ends the match.</p>
+      </div>
+      <div id="game-modes" class="game-modes" aria-label="Game modes">
+        <button type="button" data-game="universe" aria-pressed="true"><strong>Universe Point</strong><span>Sudden death</span></button>
+        <button type="button" data-game="rush" aria-pressed="false"><strong>Combo Rush</strong><span>Timed streaks</span></button>
+        <button type="button" data-game="playbook" aria-pressed="false"><strong>Playbook</strong><span>Pick your route</span></button>
       </div>
       <div class="arcade-layout">
         <div class="arena">
           <div class="scoreboard" aria-label="Match scoreboard">
-            <div class="team home-team"><span>YOUR TEAM</span><strong id="home-score">14</strong></div>
+            <div class="team home-team"><span id="home-label">YOUR TEAM</span><strong id="home-score">14</strong></div>
             <div class="possession" aria-live="off"><span id="match-state">MATCH POINT</span><strong id="stall">—</strong></div>
-            <div class="team away-team"><strong id="away-score">14</strong><span>RIVALS</span></div>
+            <div class="team away-team"><strong id="away-score">14</strong><span id="away-label">RIVALS</span></div>
           </div>
           <div class="arcade-field" id="arcade-field">
             <canvas id="pitch-canvas" width="800" height="384" tabindex="0" aria-label="Ultimate Frisbee field. Use the up and down arrow keys to aim, then hold and release Space to throw."></canvas>
@@ -56,12 +62,17 @@
             </div>
             <button type="button" class="button game-button" id="throw-disc" aria-label="Hold and release to throw the disc">Hold to throw</button>
           </div>
+          <div id="routes" class="route-controls" hidden>
+            <button type="button" class="button secondary" data-route="safe" aria-pressed="true"><kbd>1</kbd> Safe cut</button>
+            <button type="button" class="button secondary" data-route="deep" aria-pressed="false"><kbd>2</kbd> Deep shot</button>
+          </div>
         </div>
         <aside class="arcade-sidebar" aria-label="Match options and records">
           <section class="arcade-card">
-            <div class="card-heading"><h2>Drive</h2><span id="drive-label">0 / 3 PASSES</span></div>
+            <div class="card-heading"><h2 id="objective-title">Drive</h2><span id="drive-label">0 / 3 PASSES</span></div>
             <div class="drive-progress" id="drive-progress" aria-hidden="true"><span></span><span></span><span></span></div>
             <p class="play-status" id="play-status" role="status" aria-atomic="true">Complete three catches before the stall count runs out.</p>
+            <button type="button" class="button secondary end-run" id="end-run" hidden>End run</button>
           </section>
           <section class="arcade-card">
             <h2>Difficulty</h2>
@@ -76,7 +87,7 @@
             <dl>
               <div><dt>Wins</dt><dd id="record-wins">0</dd></div>
               <div><dt>Games</dt><dd id="record-games">0</dd></div>
-              <div><dt>Best time</dt><dd id="record-best">—</dd></div>
+              <div><dt id="record-label">Best time</dt><dd id="record-best">—</dd></div>
             </dl>
           </section>
         </aside>

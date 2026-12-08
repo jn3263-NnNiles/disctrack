@@ -11,3 +11,7 @@ The third message selects the first proposal, DiscTrack, and requests a more eng
 4. “make it more like a video game about the website”
 
 The fourth message led to Universe Point, a playable browser arcade mode with a throwing mechanic, moving receivers, defenders, a stall timer, and local match records.
+
+5. “玩法太单一了 而且没有任何的音效”
+
+The fifth message led to Combo Rush and Playbook, distinct match rules and records, and original sound effects that activate on the first user interaction with Play.
