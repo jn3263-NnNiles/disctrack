@@ -36,6 +36,12 @@
       tag: 'TACTICAL DRIVE', heading: 'Call your route.', action: 'Start drive', objective: 'Field position',
       prompt: 'Safe cuts advance one zone. Deep shots skip a zone and demand more power and accuracy.',
       key: 'disctrack.arcade.playbook.v1'
+    },
+    lab: {
+      title: 'THROW LAB', description: 'Practice timing and aim with no defenders, timer, or turnover limit.',
+      tag: 'OPEN PRACTICE', heading: 'Learn the throw.', action: 'Start practice', objective: 'Practice catches',
+      prompt: 'Aim at the lime dot. Hold to build power, then release in the highlighted window. Complete three catches.',
+      key: 'disctrack.arcade.lab.v1'
     }
   };
   const centers = [190, 214, 172];
@@ -56,9 +62,11 @@
       combo: 0, score: 0, penalty: 0
     };
   }
-  function rules() { return settings[difficulty]; }
+  const practiceRules = { ...settings.rookie, low: .45, high: .90, catch: 48, speed: .88, cut: 40 };
+  function rules() { return lab() ? practiceRules : settings[difficulty]; }
   function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
   function mix(a, b, n) { return a + (b - a) * n; }
+  function lab() { return game === 'lab'; }
   function rush() { return game === 'rush'; }
   function playbook() { return game === 'playbook'; }
   function fieldStations() { return playbook() ? routeStations : stations; }
@@ -84,7 +92,7 @@
     return .75 - .18 * power + (playbook() && route === 'deep' ? .20 : 0);
   }
   function remainingTime() {
-    return rush() ? rushTime - state.time - state.penalty : rules().stall - state.clock;
+    return lab() ? Infinity : rush() ? rushTime - state.time - state.penalty : rules().stall - state.clock;
   }
   function restore() {
     try {
@@ -106,7 +114,7 @@
   function setDifficulty(next) {
     difficulty = next;
     for (const button of levels) button.setAttribute('aria-pressed', String(button.dataset.level === difficulty));
-    el('difficulty-note').textContent = rush()
+    el('difficulty-note').textContent = lab() ? 'Throw Lab uses a wider release window and slower receivers.' : rush()
       ? (difficulty === 'rookie' ? 'Wider catching window and a lead marker.' : 'Faster cutters and a tighter power window.')
       : rules().note;
     updatePowerWindow();
@@ -131,11 +139,11 @@
     el('game-title').textContent = games[game].title;
     el('game-description').textContent = games[game].description;
     el('objective-title').textContent = games[game].objective;
-    el('home-label').textContent = rush() ? 'SCORE' : playbook() ? 'ZONES' : 'YOUR TEAM';
-    el('away-label').textContent = rush() ? 'MULTIPLIER' : playbook() ? 'CHANCES' : 'RIVALS';
+    el('home-label').textContent = lab() ? 'CATCHES' : rush() ? 'SCORE' : playbook() ? 'ZONES' : 'YOUR TEAM';
+    el('away-label').textContent = lab() ? 'TARGET' : rush() ? 'MULTIPLIER' : playbook() ? 'CHANCES' : 'RIVALS';
     el('play-status').textContent = games[game].prompt;
     el('routes').hidden = !playbook();
-    el('drive-progress').hidden = game !== 'universe';
+    el('drive-progress').hidden = game !== 'universe' && !lab();
     for (const button of gameButtons) button.setAttribute('aria-pressed', String(button.dataset.game === game));
     setDifficulty(difficulty);
     setRecord();
@@ -147,24 +155,25 @@
 
   function showOverlay(reason) {
     el('match-overlay').hidden = active();
-    for (const button of [...levels, ...gameButtons]) button.disabled = active();
+    for (const button of gameButtons) button.disabled = active();
+    for (const button of levels) button.disabled = active() || lab();
     el('end-run').hidden = !active();
     el('end-run').textContent = rush() ? 'End run' : 'Restart';
     if (active()) return;
     const ready = state.phase === 'ready';
     const win = state.phase === 'won';
-    el('overlay-label').textContent = ready ? games[game].tag : rush() ? 'RUN COMPLETE' : playbook() ? 'DRIVE COMPLETE' : win ? 'FINAL • 15–14' : 'FINAL • 14–15';
-    el('overlay-title').textContent = ready ? games[game].heading : win ? (rush() ? 'Target cleared!' : 'You win!') : (rush() ? 'Time to try again.' : 'Turnover.');
+    el('overlay-label').textContent = ready ? games[game].tag : lab() ? 'PRACTICE COMPLETE' : rush() ? 'RUN COMPLETE' : playbook() ? 'DRIVE COMPLETE' : win ? 'FINAL • 15–14' : 'FINAL • 14–15';
+    el('overlay-title').textContent = ready ? games[game].heading : win ? (lab() ? 'Practice complete!' : rush() ? 'Target cleared!' : 'You win!') : (rush() ? 'Time to try again.' : 'Turnover.');
     el('overlay-detail').textContent = reason || games[game].prompt;
     start.textContent = ready ? games[game].action : 'Play again';
   }
   function updateDisplay() {
     const remaining = Math.max(0, remainingTime());
     const stall = el('stall');
-    el('home-score').textContent = rush() ? state.score : playbook() ? state.stage + '/4' : state.phase === 'won' ? '15' : '14';
-    el('away-score').textContent = rush() ? '×' + Math.max(1, Math.min(5, state.combo)) : playbook() ? state.lives : state.phase === 'lost' ? '15' : '14';
-    el('match-state').textContent = rush() && active() ? 'TIME LEFT' : playing() ? 'STALL COUNT' : state.phase === 'flight' ? 'IN FLIGHT' : state.phase === 'ready' ? games[game].tag : 'FINAL';
-    stall.textContent = playing() || (rush() && active()) ? Math.ceil(remaining) + 's' : '—';
+    el('home-score').textContent = lab() ? state.catches : rush() ? state.score : playbook() ? state.stage + '/4' : state.phase === 'won' ? '15' : '14';
+    el('away-score').textContent = lab() ? 3 : rush() ? '×' + Math.max(1, Math.min(5, state.combo)) : playbook() ? state.lives : state.phase === 'lost' ? '15' : '14';
+    el('match-state').textContent = lab() && active() ? 'FREE THROW' : rush() && active() ? 'TIME LEFT' : playing() ? 'STALL COUNT' : state.phase === 'flight' ? 'IN FLIGHT' : state.phase === 'ready' ? games[game].tag : 'FINAL';
+    stall.textContent = !lab() && (playing() || (rush() && active())) ? Math.ceil(remaining) + 's' : '—';
     stall.classList.toggle('urgent', active() && remaining <= 3);
     el('drive-label').textContent = rush() ? state.catches + ' / ' + rushGoal + ' CATCHES' : playbook() ? state.stage + ' / 4 ZONES' : state.stage + ' / 3 PASSES';
     bars.forEach((bar, index) => bar.classList.toggle('complete', index < state.stage));
@@ -224,6 +233,11 @@
   }
   function turnover(reason) {
     arcadeSound.play('turnover');
+    if (lab()) {
+      el('play-status').textContent = reason + ' Try again from the same spot.';
+      resetPossession();
+      return;
+    }
     if (rush()) {
       state.combo = 0;
       state.penalty += 4;
@@ -278,7 +292,7 @@
     const window = powerWindow(route);
     const weak = power < window.low;
     const hard = power > window.high;
-    const block = !weak && !hard && Math.abs(crossY - defender(stage, clock + airtime * crossing)) < rules().block;
+    const block = !lab() && !weak && !hard && Math.abs(crossY - defender(stage, clock + airtime * crossing)) < rules().block;
     const catchRadius = rules().catch + (playbook() ? route === 'deep' ? -9 : 8 : 0);
     const offTarget = Math.abs(aim - lane(stage, route, clock + airtime)) > catchRadius;
     let miss = '';
@@ -439,7 +453,7 @@
       line(x, state.y, targetX, state.aim, '#f9f5ffc4', 2);
       ctx.setLineDash([]);
       circle(targetX, state.aim, 10, '#fff', true);
-      if (difficulty === 'rookie') {
+      if (difficulty === 'rookie' || lab()) {
         const { low, high } = powerWindow(state.route);
         circle(targetX, lane(stage, state.route, state.clock + duration((low + high) / 2, state.route)), 6, lime);
       }
@@ -453,7 +467,7 @@
     } else {
       player(targetX, lane(stage, state.route, state.clock), lime, next === last ? 'END ZONE CUT' : 'CUTTER');
     }
-    player(mix(x, targetX, .57), defender(stage, state.clock), pink, 'DEFENDER');
+    if (!lab()) player(mix(x, targetX, .57), defender(stage, state.clock), pink, 'DEFENDER');
     if (state.flight) {
       const { time, duration, fromX, fromY, toX, toY } = state.flight;
       const t = clamp(time / duration, 0, 1);
