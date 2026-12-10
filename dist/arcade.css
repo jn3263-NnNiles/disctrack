@@ -173,3 +173,4 @@ kbd { display: inline-block; padding: 0 5px; border: 1px solid #635173; border-r
 @media (max-width: 520px) {
   .game-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.run-actions { display: flex; flex-wrap: wrap; gap: 6px; }

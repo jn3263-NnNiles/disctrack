@@ -57,7 +57,7 @@
 
   function fresh(phase) {
     return {
-      phase, stage: 0, clock: 0, time: 0, y: 192, aim: 192, power: 0,
+      phase, paused: false, stage: 0, clock: 0, time: 0, y: 192, aim: 192, power: 0,
       charging: false, flight: null, route: 'safe', lives: 2, catches: 0,
       combo: 0, score: 0, penalty: 0
     };
@@ -150,15 +150,24 @@
     showOverlay();
     updateDisplay();
   }
-  function playing() { return state.phase === 'playing'; }
-  function active() { return playing() || state.phase === 'flight'; }
+  function playing() { return state.phase === 'playing' && !state.paused; }
+  function active() { return state.phase === 'playing' || state.phase === 'flight'; }
 
   function showOverlay(reason) {
-    el('match-overlay').hidden = active();
+    el('match-overlay').hidden = active() && !state.paused;
     for (const button of gameButtons) button.disabled = active();
     for (const button of levels) button.disabled = active() || lab();
     el('end-run').hidden = !active();
+    el('pause-run').hidden = !active();
+    el('pause-run').textContent = state.paused ? 'Resume' : 'Pause';
     el('end-run').textContent = rush() ? 'End run' : 'Restart';
+    if (state.paused) {
+      el('overlay-label').textContent = 'ON HOLD';
+      el('overlay-title').textContent = 'Match paused.';
+      el('overlay-detail').textContent = 'Resume to continue from the same position and time.';
+      start.textContent = 'Resume';
+      return;
+    }
     if (active()) return;
     const ready = state.phase === 'ready';
     const win = state.phase === 'won';
@@ -172,8 +181,8 @@
     const stall = el('stall');
     el('home-score').textContent = lab() ? state.catches : rush() ? state.score : playbook() ? state.stage + '/4' : state.phase === 'won' ? '15' : '14';
     el('away-score').textContent = lab() ? 3 : rush() ? '×' + Math.max(1, Math.min(5, state.combo)) : playbook() ? state.lives : state.phase === 'lost' ? '15' : '14';
-    el('match-state').textContent = lab() && active() ? 'FREE THROW' : rush() && active() ? 'TIME LEFT' : playing() ? 'STALL COUNT' : state.phase === 'flight' ? 'IN FLIGHT' : state.phase === 'ready' ? games[game].tag : 'FINAL';
-    stall.textContent = !lab() && (playing() || (rush() && active())) ? Math.ceil(remaining) + 's' : '—';
+    el('match-state').textContent = state.paused ? 'PAUSED' : lab() && active() ? 'FREE THROW' : rush() && active() ? 'TIME LEFT' : playing() ? 'STALL COUNT' : state.phase === 'flight' ? 'IN FLIGHT' : state.phase === 'ready' ? games[game].tag : 'FINAL';
+    stall.textContent = !lab() && (state.paused || playing() || (rush() && active())) ? Math.ceil(remaining) + 's' : '—';
     stall.classList.toggle('urgent', active() && remaining <= 3);
     el('drive-label').textContent = rush() ? state.catches + ' / ' + rushGoal + ' CATCHES' : playbook() ? state.stage + ' / 4 ZONES' : state.stage + ' / 3 PASSES';
     bars.forEach((bar, index) => bar.classList.toggle('complete', index < state.stage));
@@ -189,7 +198,20 @@
       button.setAttribute('aria-pressed', String(button.dataset.route === state.route));
     }
   }
+  function togglePause() {
+    if (!active()) return;
+    if (!state.paused) cancel();
+    state.paused = !state.paused;
+    frameTime = undefined;
+    showOverlay();
+    updateDisplay();
+    (state.paused ? start : canvas).focus({ preventScroll: true });
+  }
   function startMatch() {
+    if (state.paused) {
+      togglePause();
+      return;
+    }
     const match = fresh('playing');
     state = match;
     arcadeSound.unlock().then((ready) => {
@@ -203,6 +225,7 @@
   }
   function endMatch(win, reason) {
     state.phase = win ? 'won' : 'lost';
+    state.paused = false;
     state.charging = false;
     state.power = 0;
     state.flight = null;
@@ -347,7 +370,7 @@
     resetPossession();
   }
   function tick(delta) {
-    if (!active()) return;
+    if (!active() || state.paused) return;
     const previous = Math.ceil(remainingTime());
     state.clock += delta;
     state.time += delta;
@@ -491,6 +514,7 @@
   }
 
   start.addEventListener('click', startMatch);
+  el('pause-run').addEventListener('click', togglePause);
   for (const button of gameButtons) button.addEventListener('click', () => {
     selectGame(button.dataset.game);
     arcadeSound.play('select');
@@ -528,6 +552,11 @@
 
   function hasFocus() { return !arcade.hidden && [canvas, launcher].includes(document.activeElement); }
   addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.repeat && !arcade.hidden && active()) {
+      event.preventDefault();
+      togglePause();
+      return;
+    }
     if (!hasFocus() || !playing()) return;
     if (event.code === 'Space') {
       event.preventDefault();

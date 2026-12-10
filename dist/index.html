@@ -73,7 +73,10 @@
             <div class="card-heading"><h2 id="objective-title">Drive</h2><span id="drive-label">0 / 3 PASSES</span></div>
             <div class="drive-progress" id="drive-progress" aria-hidden="true"><span></span><span></span><span></span></div>
             <p class="play-status" id="play-status" role="status" aria-atomic="true">Complete three catches before the stall count runs out.</p>
-            <button type="button" class="button secondary end-run" id="end-run" hidden>End run</button>
+            <div class="run-actions">
+              <button type="button" class="button secondary end-run" id="pause-run" hidden>Pause</button>
+              <button type="button" class="button secondary end-run" id="end-run" hidden>End run</button>
+            </div>
           </section>
           <section class="arcade-card">
             <h2>Difficulty</h2>
@@ -93,7 +96,7 @@
           </section>
         </aside>
       </div>
-      <p class="game-instructions">Aim with <kbd>↑</kbd> <kbd>↓</kbd> or tap the field. Hold and release <kbd>Space</kbd> or <strong>Hold to throw</strong>. Aim ahead of the moving receiver.</p>
+      <p class="game-instructions">Aim with <kbd>↑</kbd> <kbd>↓</kbd> or tap the field. Hold and release <kbd>Space</kbd> or <strong>Hold to throw</strong>. Aim ahead of the moving receiver. Press <kbd>Esc</kbd> to pause.</p>
     </section>
     <div id="practice" class="layout" hidden>
     <section class="intro" aria-labelledby="title">
