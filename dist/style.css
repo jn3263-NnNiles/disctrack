@@ -139,3 +139,11 @@ progress { display: block; width: 100%; height: 5px; margin-top: 12px; accent-co
   .training, .drills, .score, .history { padding: 12px; }
   .field { height: 365px; }
 }
+
+.training-stats { display: grid; gap: 8px; }
+.training-stats > div { display: grid; grid-template-columns: 92px minmax(40px, 1fr) minmax(93px, auto); gap: 8px; align-items: center; font-size: .9rem; }
+.training-stats span { color: var(--muted); text-align: right; }
+.training-stats meter { width: 100%; height: 10px; }
+.training-stats meter::-webkit-meter-bar { background: var(--background); border: 0; }
+.training-stats meter::-webkit-meter-optimum-value { background: var(--lime); }
+.training-stats meter::-moz-meter-bar { background: var(--lime); }

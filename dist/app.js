@@ -196,7 +196,38 @@ function render(message) {
   }
 }
 
+function renderTrainingStats() {
+  const panel = byId('training-stats');
+  panel.replaceChildren();
+  const types = Array.from(throwType.options, (option) => option.value);
+  const totals = new Map(types.map((type) => [type, { hits: 0, attempts: 0 }]));
+  for (const session of sessions) {
+    if (session.demo) continue;
+    for (const shot of session.throws) {
+      const stats = totals.get(shot.type);
+      if (!stats) continue;
+      stats.attempts += 1;
+      stats.hits += Number(shot.hit);
+    }
+  }
+  for (const [type, { hits, attempts }] of totals) {
+    const row = document.createElement('div');
+    const name = document.createElement('strong');
+    const gauge = document.createElement('meter');
+    const label = document.createElement('span');
+    const percent = attempts ? Math.round(hits / attempts * 100) : 0;
+    name.textContent = type;
+    gauge.max = 100;
+    gauge.value = percent;
+    gauge.setAttribute('aria-hidden', 'true');
+    label.textContent = attempts ? percent + '% (' + hits + '/' + attempts + ')' : 'No throws yet';
+    row.append(name, gauge, label);
+    panel.append(row);
+  }
+}
+
 function renderSessions() {
+  renderTrainingStats();
   const list = byId('sessions');
   list.replaceChildren();
   if (!sessions.length) {
