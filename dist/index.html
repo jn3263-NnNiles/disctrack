@@ -86,7 +86,16 @@
             </div>
             <p class="difficulty-note" id="difficulty-note"></p>
           </section>
-          <section class="arcade-card records">
+          <section class="arcade-card records" aria-labelledby="shot-title">
+                <h2 id="shot-title">Last throw</h2>
+                <p id="shot-empty" class="difficulty-note">Release a throw to see feedback.</p>
+                <dl id="shot-feedback" hidden>
+                  <div><dt>Release power</dt><dd id="shot-power">—</dd></div>
+                  <div><dt>Aim</dt><dd id="shot-aim">—</dd></div>
+                  <div><dt>Result</dt><dd id="shot-result">—</dd></div>
+                </dl>
+              </section>
+              <section class="arcade-card records">
             <h2>Your record</h2>
             <dl>
               <div><dt>Wins</dt><dd id="record-wins">0</dd></div>

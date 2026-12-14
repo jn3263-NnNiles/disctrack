@@ -58,7 +58,7 @@
   function fresh(phase) {
     return {
       phase, paused: false, stage: 0, clock: 0, time: 0, y: 192, aim: 192, power: 0,
-      charging: false, flight: null, route: 'safe', lives: 2, catches: 0,
+      charging: false, flight: null, lastShot: null, route: 'safe', lives: 2, catches: 0,
       combo: 0, score: 0, penalty: 0
     };
   }
@@ -147,6 +147,7 @@
     for (const button of gameButtons) button.setAttribute('aria-pressed', String(button.dataset.game === game));
     setDifficulty(difficulty);
     setRecord();
+    showLastThrow();
     showOverlay();
     updateDisplay();
   }
@@ -176,7 +177,16 @@
     el('overlay-detail').textContent = reason || games[game].prompt;
     start.textContent = ready ? games[game].action : 'Play again';
   }
-  function updateDisplay() {
+  function showLastThrow() {
+        const shot = state.lastShot;
+        el('shot-feedback').hidden = !shot;
+        el('shot-empty').hidden = Boolean(shot);
+        if (!shot) return;
+        el('shot-power').textContent = shot.power + '% (' + shot.timing + ')';
+        el('shot-aim').textContent = shot.aim;
+        el('shot-result').textContent = shot.result;
+      }
+      function updateDisplay() {
     const remaining = Math.max(0, remainingTime());
     const stall = el('stall');
     el('home-score').textContent = lab() ? state.catches : rush() ? state.score : playbook() ? state.stage + '/4' : state.phase === 'won' ? '15' : '14';
@@ -214,6 +224,7 @@
     }
     const match = fresh('playing');
     state = match;
+    showLastThrow();
     arcadeSound.unlock().then((ready) => {
       if (ready && state === match && active()) arcadeSound.play('start');
     });
@@ -224,7 +235,11 @@
     canvas.focus({ preventScroll: true });
   }
   function endMatch(win, reason) {
-    state.phase = win ? 'won' : 'lost';
+    if (state.flight && state.lastShot) {
+          state.lastShot.result = 'Run ended';
+          showLastThrow();
+        }
+        state.phase = win ? 'won' : 'lost';
     state.paused = false;
     state.charging = false;
     state.power = 0;
@@ -317,7 +332,8 @@
     const hard = power > window.high;
     const block = !lab() && !weak && !hard && Math.abs(crossY - defender(stage, clock + airtime * crossing)) < rules().block;
     const catchRadius = rules().catch + (playbook() ? route === 'deep' ? -9 : 8 : 0);
-    const offTarget = Math.abs(aim - lane(stage, route, clock + airtime)) > catchRadius;
+    const aimError = aim - lane(stage, route, clock + airtime);
+        const offTarget = Math.abs(aimError) > catchRadius;
     let miss = '';
     let toX = targetX;
     let toY = aim;
@@ -334,7 +350,11 @@
     } else if (offTarget) {
       miss = 'Incomplete. Aim ahead of your teammate.';
     }
-    state.flight = { fromX: startX, fromY: y, toX, toY, duration: block ? airtime * crossing : airtime, time: 0, miss, arrival };
+    const timing = weak ? 'too soft' : hard ? 'too hard' : 'in range';
+        const aimLabel = weak || hard || block ? '—' : offTarget ? (aimError < 0 ? 'Too high' : 'Too low') : 'On target';
+        state.lastShot = { power: Math.round(power * 100), timing, aim: aimLabel, result: 'In flight' };
+        showLastThrow();
+        state.flight = { fromX: startX, fromY: y, toX, toY, duration: block ? airtime * crossing : airtime, time: 0, miss, arrival };
     state.phase = 'flight';
     state.charging = false;
     el('play-status').textContent = 'Disc in the air…';
@@ -343,6 +363,9 @@
   }
   function settle() {
     const { miss, arrival } = state.flight;
+        state.flight = null;
+        state.lastShot.result = miss ? miss.split('.')[0] : 'Caught';
+        showLastThrow();
     if (miss) {
       turnover(miss);
       return;
