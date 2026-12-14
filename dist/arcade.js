@@ -14,6 +14,7 @@
   const routeButtons = Array.from(el('routes').querySelectorAll('button'));
   const lime = '#dcff76';
   const pink = '#ffc1e3';
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const stations = [143, 312, 482, 688];
   const routeStations = [143, 282, 432, 570, 688];
   const rushTime = 35;
@@ -59,7 +60,7 @@
   function fresh(phase) {
     return {
       phase, paused: false, stage: 0, clock: 0, time: 0, y: 192, aim: 192, power: 0,
-      charging: false, flight: null, lastShot: null, route: 'safe', lives: 2, catches: 0,
+      charging: false, flight: null, lastShot: null, marker: null, route: 'safe', lives: 2, catches: 0,
       combo: 0, score: 0, penalty: 0, wind: 0
     };
   }
@@ -71,15 +72,15 @@
   function rush() { return game === 'rush'; }
   function playbook() { return game === 'playbook'; }
   function crosswind(stage) {
-        return lab() || !windEnabled ? 0 : ((stage + state.catches) % 3 === 1 ? -state.wind : state.wind);
-      }
-      function paintWind() {
-        const indicator = el('wind-readout');
-        indicator.hidden = lab() || !windEnabled || !active();
-        if (!indicator.hidden) indicator.textContent = crosswind(state.stage) > 0
-          ? 'Wind pushes the disc down. Aim higher.' : 'Wind pushes the disc up. Aim lower.';
-      }
-      function fieldStations() { return playbook() ? routeStations : stations; }
+    return lab() || !windEnabled ? 0 : ((stage + state.catches) % 3 === 1 ? -state.wind : state.wind);
+  }
+  function paintWind() {
+    const indicator = el('wind-readout');
+    indicator.hidden = lab() || !windEnabled || !active();
+    if (!indicator.hidden) indicator.textContent = crosswind(state.stage) > 0
+      ? 'Wind pushes the disc down. Aim higher.' : 'Wind pushes the disc up. Aim lower.';
+  }
+  function fieldStations() { return playbook() ? routeStations : stations; }
   function routeStep(route) { return playbook() && route === 'deep' ? 2 : 1; }
   function canGoDeep() { return playbook() && state.stage < routeStations.length - 2; }
   function target(stage, route) {
@@ -189,15 +190,15 @@
     start.textContent = ready ? games[game].action : 'Play again';
   }
   function showLastThrow() {
-        const shot = state.lastShot;
-        el('shot-feedback').hidden = !shot;
-        el('shot-empty').hidden = Boolean(shot);
-        if (!shot) return;
-        el('shot-power').textContent = shot.power + '% (' + shot.timing + ')';
-        el('shot-aim').textContent = shot.aim;
-        el('shot-result').textContent = shot.result;
-      }
-      function updateDisplay() {
+    const shot = state.lastShot;
+    el('shot-feedback').hidden = !shot;
+    el('shot-empty').hidden = Boolean(shot);
+    if (!shot) return;
+    el('shot-power').textContent = shot.power + '% (' + shot.timing + ')';
+    el('shot-aim').textContent = shot.aim;
+    el('shot-result').textContent = shot.result;
+  }
+  function updateDisplay() {
     const remaining = Math.max(0, remainingTime());
     paintWind();
     const stall = el('stall');
@@ -249,10 +250,10 @@
   }
   function endMatch(win, reason) {
     if (state.flight && state.lastShot) {
-          state.lastShot.result = 'Run ended';
-          showLastThrow();
-        }
-        state.phase = win ? 'won' : 'lost';
+      state.lastShot.result = 'Run ended';
+      showLastThrow();
+    }
+    state.phase = win ? 'won' : 'lost';
     state.paused = false;
     state.charging = false;
     state.power = 0;
@@ -347,7 +348,7 @@
     const block = !lab() && !weak && !hard && Math.abs(crossY - defender(stage, clock + airtime * crossing)) < rules().block;
     const catchRadius = rules().catch + (playbook() ? route === 'deep' ? -9 : 8 : 0);
     const aimError = aim + drift - lane(stage, route, clock + airtime);
-        const offTarget = Math.abs(aimError) > catchRadius;
+    const offTarget = Math.abs(aimError) > catchRadius;
     let miss = '';
     let toX = targetX;
     let toY = clamp(aim + drift, 16, 368);
@@ -365,10 +366,10 @@
       miss = 'Incomplete. Aim ahead of your teammate.';
     }
     const timing = weak ? 'too soft' : hard ? 'too hard' : 'in range';
-        const aimLabel = weak || hard || block ? '—' : offTarget ? (aimError < 0 ? 'Too high' : 'Too low') : 'On target';
-        state.lastShot = { power: Math.round(power * 100), timing, aim: aimLabel, result: 'In flight' };
-        showLastThrow();
-        state.flight = { fromX: startX, fromY: y, toX, toY, duration: block ? airtime * crossing : airtime, time: 0, miss, arrival, bend: drift * (block ? crossing ** 2 : 1) };
+    const aimLabel = weak || hard || block ? '—' : offTarget ? (aimError < 0 ? 'Too high' : 'Too low') : 'On target';
+    state.lastShot = { power: Math.round(power * 100), timing, aim: aimLabel, result: 'In flight' };
+    showLastThrow();
+    state.flight = { fromX: startX, fromY: y, toX, toY, duration: block ? airtime * crossing : airtime, time: 0, miss, arrival, bend: drift * (block ? crossing ** 2 : 1) };
     state.phase = 'flight';
     state.charging = false;
     el('play-status').textContent = 'Disc in the air…';
@@ -376,10 +377,11 @@
     arcadeSound.play('throw');
   }
   function settle() {
-    const { miss, arrival } = state.flight;
-        state.flight = null;
-        state.lastShot.result = miss ? miss.split('.')[0] : 'Caught';
-        showLastThrow();
+    const { miss, arrival, toX, toY } = state.flight;
+    state.marker = { x: toX, y: toY, hit: !miss, start: state.time };
+    state.flight = null;
+    state.lastShot.result = miss ? miss.split('.')[0] : 'Caught';
+    showLastThrow();
     if (miss) {
       turnover(miss);
       return;
@@ -495,6 +497,25 @@
     ctx.fill();
     line(x - 4, y, x + 4, y - 1, '#9870d7');
   }
+  function flightPoint(flight, t) {
+    return {
+      x: mix(flight.fromX, flight.toX, t),
+      y: mix(flight.fromY, flight.toY, t) - flight.bend * t * (1 - t),
+      height: Math.sin(t * Math.PI) * (state.route === 'deep' ? 56 : 36)
+    };
+  }
+  function drawMarker() {
+    if (!state.marker) return;
+    const { x, y, hit, start } = state.marker;
+    const age = state.time - start;
+    if (age > .8) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - age / .8;
+    const color = hit ? lime : pink;
+    circle(x, y, 12 + (reducedMotion.matches ? 0 : age * 20), color, true);
+    label(hit ? 'CATCH!' : 'MISS', x, y - 26, color, 16);
+    ctx.restore();
+  }
   function draw() {
     pitch();
     const field = fieldStations();
@@ -506,6 +527,7 @@
     if (state.phase === 'won' && !rush()) {
       player(field[last], state.y, lime, 'GOAL');
       disc(field[last] + 18, state.y - 5, 0);
+      drawMarker();
       return;
     }
     if (playing()) {
@@ -529,12 +551,24 @@
     }
     if (!lab()) player(mix(x, targetX, .57), defender(stage, state.clock), pink, 'DEFENDER');
     if (state.flight) {
-      const { time, duration, fromX, fromY, toX, toY } = state.flight;
-      const t = clamp(time / duration, 0, 1);
-      disc(mix(fromX, toX, t), mix(fromY, toY, t) - state.flight.bend * t * (1 - t), Math.sin(t * Math.PI) * (state.route === 'deep' ? 56 : 36));
+      const t = clamp(state.flight.time / state.flight.duration, 0, 1);
+      if (!reducedMotion.matches) {
+        for (let i = 4; i > 0; i -= 1) {
+          const previous = t - i * .047;
+          if (previous < 0) continue;
+          const trace = flightPoint(state.flight, previous);
+          ctx.save();
+          ctx.globalAlpha = .55 - i * .09;
+          circle(trace.x, trace.y - trace.height, 5 - i * .55, lime);
+          ctx.restore();
+        }
+      }
+      const point = flightPoint(state.flight, t);
+      disc(point.x, point.y, point.height);
     } else if (state.phase !== 'lost') {
       disc(x + 18, state.y - 5, 0);
     }
+    drawMarker();
   }
   function navigate() {
     const hash = location.hash;
@@ -552,9 +586,9 @@
 
   start.addEventListener('click', startMatch);
   el('wind-toggle').addEventListener('change', (event) => {
-        windEnabled = event.currentTarget.checked;
-      });
-      el('pause-run').addEventListener('click', togglePause);
+    windEnabled = event.currentTarget.checked;
+  });
+  el('pause-run').addEventListener('click', togglePause);
   for (const button of gameButtons) button.addEventListener('click', () => {
     selectGame(button.dataset.game);
     arcadeSound.play('select');
