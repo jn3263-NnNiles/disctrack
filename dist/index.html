@@ -34,6 +34,11 @@
         <button type="button" data-game="playbook" aria-pressed="false"><strong>Playbook</strong><span>Pick your route</span></button>
         <button type="button" data-game="lab" aria-pressed="false"><strong>Throw Lab</strong><span>Learn the controls</span></button>
       </div>
+      <div class="mode-share">
+        <button type="button" class="button secondary" id="share-mode">Copy mode link</button>
+        <span id="share-status" role="status"></span>
+        <input id="share-url" aria-label="Mode link" type="url" readonly hidden>
+      </div>
       <div class="arcade-layout">
         <div class="arena">
           <div class="scoreboard" aria-label="Match scoreboard">

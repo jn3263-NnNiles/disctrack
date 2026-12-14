@@ -186,6 +186,8 @@
     game = next;
     state = fresh('ready');
     record = restore();
+    el('share-status').textContent = '';
+    el('share-url').hidden = true;
     el('game-title').textContent = games[game].title;
     el('game-description').textContent = games[game].description;
     el('objective-title').textContent = games[game].objective;
@@ -610,8 +612,27 @@
     }
     drawMarker();
   }
+  async function copyModeLink() {
+    const selected = game;
+    const link = new URL(location.href);
+    link.hash = 'mode=' + selected;
+    try {
+      await navigator.clipboard.writeText(link.href);
+      if (game === selected) el('share-status').textContent = 'Mode link copied.';
+    } catch {
+      if (game !== selected) return;
+      const input = el('share-url');
+      input.value = link.href;
+      input.hidden = false;
+      input.focus();
+      input.select();
+      el('share-status').textContent = 'Copy the selected link.';
+    }
+  }
   function navigate() {
     const hash = location.hash;
+    const requested = hash.startsWith('#mode=') ? hash.slice(6) : '';
+    if (requested !== game && Object.hasOwn(games, requested)) selectGame(requested);
     const trainingOpen = hash === '#practice' || hash === '#history';
     arcade.hidden = trainingOpen;
     el('practice').hidden = !trainingOpen;
@@ -625,12 +646,15 @@
   }
 
   start.addEventListener('click', startMatch);
+  el('share-mode').hidden = location.protocol === 'file:';
+  el('share-mode').addEventListener('click', copyModeLink);
   el('wind-toggle').addEventListener('change', (event) => {
     windEnabled = event.currentTarget.checked;
   });
   el('pause-run').addEventListener('click', togglePause);
   for (const button of gameButtons) button.addEventListener('click', () => {
     selectGame(button.dataset.game);
+    history.replaceState(null, '', '#mode=' + game);
     arcadeSound.play('select');
   });
   for (const button of routeButtons) button.addEventListener('click', () => {

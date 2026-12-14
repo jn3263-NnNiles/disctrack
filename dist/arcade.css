@@ -185,3 +185,8 @@ kbd { display: inline-block; padding: 0 5px; border: 1px solid #635173; border-r
 .match-history li + li { border-top: 1px solid var(--arcade-edge); }
 .match-history li span { color: var(--arcade-muted); }
 .match-history li span:last-child { color: var(--arcade-lime); }
+
+.mode-share { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: -5px 0 12px; }
+.mode-share button { min-height: 34px; padding-block: 5px; }
+.mode-share span { color: var(--arcade-muted); font-size: .85rem; }
+.mode-share input { width: min(100%, 420px); margin: 0; padding: 7px; color: var(--arcade-text); background: var(--arcade-bg); border: 1px solid var(--arcade-edge); border-radius: 6px; }
