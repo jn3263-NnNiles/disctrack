@@ -17,6 +17,7 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const stations = [143, 312, 482, 688];
   const routeStations = [143, 282, 432, 570, 688];
+  const historyKey = 'disctrack.matches.v1';
   const rushTime = 35;
   const rushGoal = 7;
   const games = {
@@ -55,6 +56,7 @@
   let windEnabled = false;
   let state = fresh('ready');
   let record = restore();
+  let matches = readMatches();
   let frameTime;
 
   function fresh(phase) {
@@ -104,6 +106,43 @@
   }
   function remainingTime() {
     return lab() ? Infinity : rush() ? rushTime - state.time - state.penalty : rules().stall - state.clock;
+  }
+  function readMatches() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(historyKey));
+      if (Array.isArray(stored)) return stored.filter((item) => item &&
+        Object.hasOwn(games, item.game) && typeof item.won === 'boolean' &&
+        Number.isFinite(item.score) && Number.isFinite(item.time) &&
+        Number.isFinite(Date.parse(new Date(item.date))) &&
+        ['Rookie', 'Pro', 'Practice'].includes(item.difficulty)).slice(0, 12);
+    } catch { /* Use an empty history if storage fails. */ }
+    return [];
+  }
+  function renderMatches() {
+    const list = el('match-history');
+    list.replaceChildren();
+    el('match-history-empty').hidden = matches.length > 0;
+    const calendar = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+    for (const match of matches) {
+      const row = document.createElement('li');
+      const name = document.createElement('strong');
+      const detail = document.createElement('span');
+      const result = document.createElement('span');
+      name.textContent = games[match.game].title;
+      detail.textContent = match.difficulty + (match.wind ? ' · Wind' : '') + ' · ' + calendar.format(match.date);
+      result.textContent = (match.won ? 'Won' : 'Finished') + ' · ' + (match.game === 'rush' ? match.score + ' pts' : match.time.toFixed(1) + 's');
+      row.append(name, detail, result);
+      list.append(row);
+    }
+  }
+  function rememberMatch(won) {
+    matches = [{
+      game, won, score: state.score, time: state.time, date: Date.now(),
+      difficulty: lab() ? 'Practice' : difficulty === 'pro' ? 'Pro' : 'Rookie',
+      wind: !lab() && windEnabled
+    }, ...matches].slice(0, 12);
+    try { localStorage.setItem(historyKey, JSON.stringify(matches)); } catch { /* Keep the in-memory history. */ }
+    renderMatches();
   }
   function restore() {
     try {
@@ -263,6 +302,7 @@
     if (rush()) record.best = Math.max(record.best ?? 0, state.score);
     else if (win) record.best = record.best === null ? state.time : Math.min(record.best, state.time);
     try { localStorage.setItem(games[game].key, JSON.stringify(record)); } catch { /* Keep the in-memory record. */ }
+    rememberMatch(win);
     el('play-status').textContent = reason;
     showOverlay(reason);
     setRecord();
@@ -662,6 +702,7 @@
     requestAnimationFrame(frame);
   }
   selectGame(game);
+  renderMatches();
   navigate();
   requestAnimationFrame(frame);
 })();

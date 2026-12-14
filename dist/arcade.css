@@ -178,3 +178,10 @@ kbd { display: inline-block; padding: 0 5px; border: 1px solid #635173; border-r
 .wind-setting { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .88rem; }
 .wind-setting input { accent-color: var(--arcade-lime); }
 #wind-readout { margin-top: 4px; color: var(--arcade-lime); }
+
+.match-history { margin-top: 15px; }
+.match-history ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.match-history li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 7px 0; font-size: .85rem; }
+.match-history li + li { border-top: 1px solid var(--arcade-edge); }
+.match-history li span { color: var(--arcade-muted); }
+.match-history li span:last-child { color: var(--arcade-lime); }
