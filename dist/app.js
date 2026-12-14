@@ -228,6 +228,7 @@ function renderTrainingStats() {
 
 function renderSessions() {
   renderTrainingStats();
+  byId('export-training').disabled = !sessions.length;
   const list = byId('sessions');
   list.replaceChildren();
   if (!sessions.length) {
@@ -255,6 +256,31 @@ function renderSessions() {
     list.append(row);
   }
 }
+
+function trainingCsv() {
+  const rows = [['session_utc', 'drill', 'throw_number', 'throw_type', 'hit', 'landing_x_pct', 'landing_y_pct', 'demo']];
+  const types = Array.from(throwType.options, (option) => option.value);
+  const coordinate = (value) => Number.isFinite(value) ? (value * 100).toFixed(1) : '';
+  for (const session of sessions) {
+    const date = new Date(session.date).toISOString();
+    const drillName = drills.find((item) => item.id === session.drillId).name;
+    for (const [index, shot] of session.throws.entries()) {
+      const type = types.includes(shot.type) ? shot.type : 'Unknown';
+      rows.push([date, drillName, index + 1, type, shot.hit ? 'yes' : 'no', coordinate(shot.x), coordinate(shot.y), session.demo ? 'yes' : 'no']);
+    }
+  }
+  return rows.map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(',')).join('\r\n') + '\r\n';
+}
+
+byId('export-training').addEventListener('click', () => {
+  if (!sessions.length) return;
+  const url = URL.createObjectURL(new Blob([trainingCsv()], { type: 'text/csv;charset=utf-8' }));
+  const download = document.createElement('a');
+  download.href = url;
+  download.download = 'disctrack-training.csv';
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 
 byId('undo').addEventListener('click', () => {
   throws.pop();
