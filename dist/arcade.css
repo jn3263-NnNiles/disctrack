@@ -174,3 +174,7 @@ kbd { display: inline-block; padding: 0 5px; border: 1px solid #635173; border-r
   .game-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .run-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.wind-setting { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .88rem; }
+.wind-setting input { accent-color: var(--arcade-lime); }
+#wind-readout { margin-top: 4px; color: var(--arcade-lime); }

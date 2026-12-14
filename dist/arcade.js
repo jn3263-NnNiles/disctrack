@@ -51,6 +51,7 @@
   };
   let difficulty = 'rookie';
   let game = 'universe';
+  let windEnabled = false;
   let state = fresh('ready');
   let record = restore();
   let frameTime;
@@ -59,7 +60,7 @@
     return {
       phase, paused: false, stage: 0, clock: 0, time: 0, y: 192, aim: 192, power: 0,
       charging: false, flight: null, lastShot: null, route: 'safe', lives: 2, catches: 0,
-      combo: 0, score: 0, penalty: 0
+      combo: 0, score: 0, penalty: 0, wind: 0
     };
   }
   const practiceRules = { ...settings.rookie, low: .45, high: .90, catch: 48, speed: .88, cut: 40 };
@@ -69,7 +70,16 @@
   function lab() { return game === 'lab'; }
   function rush() { return game === 'rush'; }
   function playbook() { return game === 'playbook'; }
-  function fieldStations() { return playbook() ? routeStations : stations; }
+  function crosswind(stage) {
+        return lab() || !windEnabled ? 0 : ((stage + state.catches) % 3 === 1 ? -state.wind : state.wind);
+      }
+      function paintWind() {
+        const indicator = el('wind-readout');
+        indicator.hidden = lab() || !windEnabled || !active();
+        if (!indicator.hidden) indicator.textContent = crosswind(state.stage) > 0
+          ? 'Wind pushes the disc down. Aim higher.' : 'Wind pushes the disc up. Aim lower.';
+      }
+      function fieldStations() { return playbook() ? routeStations : stations; }
   function routeStep(route) { return playbook() && route === 'deep' ? 2 : 1; }
   function canGoDeep() { return playbook() && state.stage < routeStations.length - 2; }
   function target(stage, route) {
@@ -157,6 +167,7 @@
   function showOverlay(reason) {
     el('match-overlay').hidden = active() && !state.paused;
     for (const button of gameButtons) button.disabled = active();
+    el('wind-toggle').disabled = active() || lab();
     for (const button of levels) button.disabled = active() || lab();
     el('end-run').hidden = !active();
     el('pause-run').hidden = !active();
@@ -188,6 +199,7 @@
       }
       function updateDisplay() {
     const remaining = Math.max(0, remainingTime());
+    paintWind();
     const stall = el('stall');
     el('home-score').textContent = lab() ? state.catches : rush() ? state.score : playbook() ? state.stage + '/4' : state.phase === 'won' ? '15' : '14';
     el('away-score').textContent = lab() ? 3 : rush() ? '×' + Math.max(1, Math.min(5, state.combo)) : playbook() ? state.lives : state.phase === 'lost' ? '15' : '14';
@@ -224,6 +236,7 @@
     }
     const match = fresh('playing');
     state = match;
+    match.wind = (Math.random() < .5 ? -1 : 1) * 42;
     showLastThrow();
     arcadeSound.unlock().then((ready) => {
       if (ready && state === match && active()) arcadeSound.play('start');
@@ -326,17 +339,18 @@
     const targetX = field[arrival];
     const airtime = duration(power, route);
     const crossing = .57;
-    const crossY = mix(y, aim, crossing);
+    const drift = crosswind(stage);
+    const crossY = mix(y, aim, crossing) + drift * crossing ** 2;
     const window = powerWindow(route);
     const weak = power < window.low;
     const hard = power > window.high;
     const block = !lab() && !weak && !hard && Math.abs(crossY - defender(stage, clock + airtime * crossing)) < rules().block;
     const catchRadius = rules().catch + (playbook() ? route === 'deep' ? -9 : 8 : 0);
-    const aimError = aim - lane(stage, route, clock + airtime);
+    const aimError = aim + drift - lane(stage, route, clock + airtime);
         const offTarget = Math.abs(aimError) > catchRadius;
     let miss = '';
     let toX = targetX;
-    let toY = aim;
+    let toY = clamp(aim + drift, 16, 368);
     if (weak) {
       toX = mix(startX, targetX, .34 + power * .72);
       miss = 'Too short. Release in the lime window.';
@@ -354,7 +368,7 @@
         const aimLabel = weak || hard || block ? '—' : offTarget ? (aimError < 0 ? 'Too high' : 'Too low') : 'On target';
         state.lastShot = { power: Math.round(power * 100), timing, aim: aimLabel, result: 'In flight' };
         showLastThrow();
-        state.flight = { fromX: startX, fromY: y, toX, toY, duration: block ? airtime * crossing : airtime, time: 0, miss, arrival };
+        state.flight = { fromX: startX, fromY: y, toX, toY, duration: block ? airtime * crossing : airtime, time: 0, miss, arrival, bend: drift * (block ? crossing ** 2 : 1) };
     state.phase = 'flight';
     state.charging = false;
     el('play-status').textContent = 'Disc in the air…';
@@ -501,7 +515,7 @@
       circle(targetX, state.aim, 10, '#fff', true);
       if (difficulty === 'rookie' || lab()) {
         const { low, high } = powerWindow(state.route);
-        circle(targetX, lane(stage, state.route, state.clock + duration((low + high) / 2, state.route)), 6, lime);
+        circle(targetX, lane(stage, state.route, state.clock + duration((low + high) / 2, state.route)) - crosswind(stage), 6, lime);
       }
     }
     player(x, state.y, lime, 'YOU');
@@ -517,7 +531,7 @@
     if (state.flight) {
       const { time, duration, fromX, fromY, toX, toY } = state.flight;
       const t = clamp(time / duration, 0, 1);
-      disc(mix(fromX, toX, t), mix(fromY, toY, t), Math.sin(t * Math.PI) * (state.route === 'deep' ? 56 : 36));
+      disc(mix(fromX, toX, t), mix(fromY, toY, t) - state.flight.bend * t * (1 - t), Math.sin(t * Math.PI) * (state.route === 'deep' ? 56 : 36));
     } else if (state.phase !== 'lost') {
       disc(x + 18, state.y - 5, 0);
     }
@@ -537,7 +551,10 @@
   }
 
   start.addEventListener('click', startMatch);
-  el('pause-run').addEventListener('click', togglePause);
+  el('wind-toggle').addEventListener('change', (event) => {
+        windEnabled = event.currentTarget.checked;
+      });
+      el('pause-run').addEventListener('click', togglePause);
   for (const button of gameButtons) button.addEventListener('click', () => {
     selectGame(button.dataset.game);
     arcadeSound.play('select');
