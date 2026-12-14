@@ -56,7 +56,7 @@ Open [http://localhost:8765](http://localhost:8765). The website uses plain HTML
 | `dist/app.js` | Training drills, scores, history, statistics, and CSV export |
 | `dist/arcade.css` and `dist/style.css` | Responsive arcade and training layouts |
 | `.openai/hosting.json` | OpenAI Sites hosting configuration |
-| `PROMPTS.md` | Actual user requests and nine implementation rounds |
+| `PROMPTS.md` | Nine reconstructed development prompts with verified commits |
 
 ## Development history
 
